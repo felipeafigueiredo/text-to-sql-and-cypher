@@ -6,6 +6,8 @@ Trabalho 2 de DCA0305 (Projeto de sistemas baseados em aprendizado de máquina),
 
 **Vídeo de apresentação:** [assistir no Google Drive](https://drive.google.com/file/d/15RMjpeWej1ygwAZticZ-Sr_bHW5juaod/view?usp=drive_link)
 
+**Slides:** [slides/apresentacao.html](slides/apresentacao.html) (abrir no navegador; setas ou espaço navegam, `N` mostra as notas de fala, `F` tela cheia)
+
 ## Resultado em resumo
 
 20 perguntas × 3 sistemas, todos com o mesmo modelo local (`qwen3:8b`, Q4_K_M, no Ollama, GPU T4 do Colab). O acerto é o da revisão humana, que concordou com o juiz em 98% das execuções.
@@ -156,3 +158,4 @@ python avaliacao/gabarito.py
 | `ambiente/` | instalação dos bancos, do servidor e do Ollama no Colab, e a preparação de uma sessão |
 | `notebooks/` | notebooks para rodar no Colab |
 | `resultados/` | validação do servidor, execuções, juiz, revisão manual, tabela comparativa e gráficos |
+| `slides/` | slides da apresentação (HTML autocontido) |
