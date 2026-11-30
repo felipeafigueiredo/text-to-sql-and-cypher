@@ -4,7 +4,7 @@ Perguntas em linguagem natural sobre os anúncios do Airbnb em São Paulo, respo
 
 Trabalho 2 de DCA0305 (Projeto de sistemas baseados em aprendizado de máquina), UFRN.
 
-**Vídeo de apresentação:** *(link a incluir)*
+**Vídeo de apresentação:** [assistir no Google Drive](https://drive.google.com/file/d/15RMjpeWej1ygwAZticZ-Sr_bHW5juaod/view?usp=drive_link)
 
 ## Resultado em resumo
 
