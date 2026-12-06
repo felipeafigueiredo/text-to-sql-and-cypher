@@ -55,7 +55,7 @@ def bancos_carregados():
         return False
 
 
-def preparar(drive_dir, modelo="qwen3:8b", com_modelo=True):
+def preparar(drive_dir, modelo="qwen3:8b", com_modelo=True, modelo_verificador="qwen3:14b"):
     """Deixa a sessão pronta e devolve os tempos de cada etapa, em segundos."""
     tempos = {}
     os.chdir(RAIZ)
@@ -93,8 +93,10 @@ def preparar(drive_dir, modelo="qwen3:8b", com_modelo=True):
     # 5 · Ollama e o modelo
     if com_modelo:
         etapa("Ollama e o modelo", f"bash ambiente/instalar_colab.sh ollama {modelo}", tempos)
+        etapa("modelo do verificador", f"bash ambiente/instalar_colab.sh ollama {modelo_verificador}", tempos)
 
     os.environ.update(AMBIENTE)
     os.environ["AIRBNB_MODELO"] = modelo
+    os.environ["AIRBNB_MODELO_VERIFICADOR"] = modelo_verificador
     print(f"\n🚀 sessão pronta em {round(sum(tempos.values()))} s")
     return tempos

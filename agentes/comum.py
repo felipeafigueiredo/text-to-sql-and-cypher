@@ -28,6 +28,10 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELO = os.environ.get("AIRBNB_MODELO", "qwen3:8b")
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 NUM_CTX = 16384          # dois esquemas + 5 ferramentas + resultados de até 50 linhas: 8192 estoura em poucas voltas
+# Melhoria M3 (PLANO, seção 9): o verificador usa um modelo maior. O maior prompt dele na rodada final teve ~2.900
+# tokens, então 8192 sobra e economiza memória (o 14b e o 8b juntos não cabem na T4: o Ollama troca um pelo outro).
+MODELO_VERIFICADOR = os.environ.get("AIRBNB_MODELO_VERIFICADOR", "qwen3:14b")
+NUM_CTX_VERIFICADOR = 8192
 LIMITE_PASSOS = 30       # passos do LangGraph por pergunta (~14 voltas modelo ⇄ ferramentas)
 
 
@@ -101,15 +105,17 @@ class Servidor:
 
 # ─── modelo ──────────────────────────────────────────────────────────────────
 
-def modelo(max_tokens=1024):
-    """O qwen3:8b no Ollama: temperatura 0, semente fixa, sem o modo de raciocínio (T27)."""
-    return ChatOllama(model=MODELO, base_url=OLLAMA_URL, temperature=0, seed=42, num_ctx=NUM_CTX,
+def modelo(max_tokens=1024, nome=None, num_ctx=NUM_CTX):
+    """Um modelo no Ollama (padrão: o qwen3:8b): temperatura 0, semente fixa, sem o modo de raciocínio (T27)."""
+    return ChatOllama(model=nome or MODELO, base_url=OLLAMA_URL, temperature=0, seed=42, num_ctx=num_ctx,
                       num_predict=max_tokens, reasoning=False, keep_alive="2h")
 
 
 async def aquecer():
-    """Carrega o modelo na GPU antes de medir (T28): a primeira chamada leva minutos e não entra nas métricas."""
+    """Carrega os modelos antes de medir (T28): a primeira chamada leva minutos e não entra nas métricas.
+    O do verificador vai primeiro, para o qwen3:8b, que é chamado primeiro em toda execução, ficar na GPU."""
     t = time.time()
+    await modelo(max_tokens=5, nome=MODELO_VERIFICADOR, num_ctx=NUM_CTX_VERIFICADOR).ainvoke("Responda só: ok")
     await modelo(max_tokens=5).ainvoke("Responda só: ok")
     return round(time.time() - t, 1)
 
@@ -139,8 +145,12 @@ class Medicao:
 
     def registrar_modelo(self, msg, agente, segundos):
         uso = getattr(msg, "usage_metadata", None) or {}
+        # load_duration (ns): tempo que o Ollama levou para pôr o modelo na GPU nesta chamada. Com dois modelos que
+        # não cabem juntos (M3), cada troca entre o 8b e o 14b paga essa carga; ela vai à parte na latência.
+        carga = ((getattr(msg, "response_metadata", None) or {}).get("load_duration") or 0) / 1e9
         self.modelo.append(dict(agente=agente, tokens_entrada=uso.get("input_tokens", 0),
-                                tokens_saida=uso.get("output_tokens", 0), segundos=round(segundos, 2)))
+                                tokens_saida=uso.get("output_tokens", 0), segundos=round(segundos, 2),
+                                segundos_carga=round(carga, 2)))
 
     def registrar_ferramenta(self, chamada, resultado, agente, segundos):
         self.ferramentas.append(dict(agente=agente, ferramenta=chamada["name"], argumentos=chamada["args"],
@@ -252,7 +262,8 @@ class Sistema:
             erros_ferramenta=sum(f["erro"] for f in m.ferramentas),
             tokens_entrada=sum(c["tokens_entrada"] for c in m.modelo),
             tokens_saida=sum(c["tokens_saida"] for c in m.modelo),
-            segundos=round(time.time() - t, 2), **amostras.resumo(),
+            segundos=round(time.time() - t, 2), segundos_carga=round(sum(c["segundos_carga"] for c in m.modelo), 2),
+            **amostras.resumo(),
             devolucoes=sum(v["devolvida"] for v in m.verificacoes) if m.verificacoes else None,
             estourou_limite=estourou, erro=erro,
             chamadas=m.modelo, consultas=m.ferramentas, verificacoes=m.verificacoes,

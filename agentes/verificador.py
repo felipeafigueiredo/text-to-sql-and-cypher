@@ -24,7 +24,8 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from agentes import agente_unico as au
-from agentes.comum import Sistema, chamar, medicao, modelo, resposta_final, texto
+from agentes.comum import (MODELO_VERIFICADOR, NUM_CTX_VERIFICADOR, Sistema, chamar, medicao, modelo,
+                           resposta_final, texto)
 
 MAX_DEVOLUCOES = 2
 MAX_RESULTADO = 2500             # caracteres de cada resultado mostrados ao verificador
@@ -96,7 +97,8 @@ class Estado(TypedDict):
 
 def verificador_llm():
     """O modelo do verificador. Separado em função para o teste com modelo falso trocar."""
-    return modelo(max_tokens=400).with_structured_output(Veredito, include_raw=True)
+    return (modelo(max_tokens=400, nome=MODELO_VERIFICADOR, num_ctx=NUM_CTX_VERIFICADOR)
+            .with_structured_output(Veredito, include_raw=True))
 
 
 class Verificador(Sistema):

@@ -84,7 +84,7 @@ parte_ollama() {
   fi
   espera_porta 11434 30 "Ollama" || { tail -n 30 /content/ollama.log; exit 1; }
   if ! ollama list | grep -q "^$modelo"; then
-    echo "⏳ baixando $modelo (~5 GB, alguns minutos sem mostrar progresso)"
+    echo "⏳ baixando $modelo (5 a 9 GB, alguns minutos sem mostrar progresso)"
     ollama pull "$modelo" > /dev/null 2>&1 || { echo "❌ não consegui baixar $modelo"; exit 1; }
   fi
   echo "✅ modelo $modelo pronto"

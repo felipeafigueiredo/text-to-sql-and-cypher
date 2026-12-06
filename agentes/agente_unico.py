@@ -35,9 +35,12 @@ bairro ou comodidade, use buscar_entidade.
 Se o resultado vier com "truncado": true, você recebeu só parte das linhas: use "total_linhas" ou refaça a \
 consulta agregando.
 5. Se uma ferramenta devolver erro, leia a dica e corrija a chamada.
-6. Se a busca não encontrar o que foi perguntado, responda que não existe nos dados. Não troque por outro item \
-parecido e não insista em novas buscas. A exceção é quando a ferramenta disser que o nome existe com outro \
-tipo: aí repita a busca com esse tipo.
+6. Uma consulta (consultar_sql ou consultar_grafo) que volta vazia ou com zero não prova que o item não \
+existe: o mais comum é o nome escrito diferente do banco ou o caminho errado na consulta. Antes de concluir, \
+confira com buscar_entidade os nomes de anúncios, anfitriões, hóspedes ou bairros da pergunta e refaça a consulta \
+com o nome ou o id exato. Se o buscar_entidade não encontrar o que foi perguntado, responda que não existe nos \
+dados: não troque por outro item parecido e não insista em novas buscas. A exceção é quando a ferramenta disser \
+que o nome existe com outro tipo: aí repita a busca com esse tipo.
 7. Se a pergunta não for sobre os anúncios do Airbnb em São Paulo (anúncios, anfitriões, hóspedes, avaliações, \
 bairros), diga que não pode responder com estes dados, sem chamar ferramentas.
 8. Responda em português, de forma direta, com os números e nomes encontrados. Identifique anúncios, anfitriões \

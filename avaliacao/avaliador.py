@@ -24,7 +24,7 @@ COLUNAS = [
     "execucao", "sistema", "pergunta_id", "categoria", "banco", "pergunta", "resposta",
     "checagem_ok", "checagem_falhas", "trajetoria_ok", "ferramentas_esperadas", "ferramentas",
     "rota", "rota_esperada", "rota_certa",
-    "segundos", "chamadas_modelo", "chamadas_ferramenta", "erros_ferramenta",
+    "segundos", "segundos_carga", "chamadas_modelo", "chamadas_ferramenta", "erros_ferramenta",
     "tokens_entrada", "tokens_saida", "tokens_total",
     "cpu_medio", "cpu_max", "ram_max_gb", "gpu_medio", "gpu_max", "gpu_mem_max_gb",
     "devolucoes", "estourou_limite", "erro", "inicio",
@@ -52,7 +52,7 @@ def linha(p, r, inicio):
         # P11 e P12 aceitam SQL ou grafo (T46): rota sql nelas não é erro
         "rota_certa": None if r["rota"] is None else (
             r["rota"] == rota_esperada or (p["id"] in ("P11", "P12") and r["rota"] == "sql")),
-        "segundos": r["segundos"], "chamadas_modelo": r["chamadas_modelo"],
+        "segundos": r["segundos"], "segundos_carga": r.get("segundos_carga"), "chamadas_modelo": r["chamadas_modelo"],
         "chamadas_ferramenta": r["chamadas_ferramenta"], "erros_ferramenta": r["erros_ferramenta"],
         "tokens_entrada": r["tokens_entrada"], "tokens_saida": r["tokens_saida"],
         "tokens_total": r["tokens_entrada"] + r["tokens_saida"],
