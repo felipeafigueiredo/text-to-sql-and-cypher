@@ -47,6 +47,46 @@ bairros), diga que não pode responder com estes dados, sem chamar ferramentas.
 e bairros pelo nome (traga o name na consulta), não só pelo id."""
 
 
+# Melhoria M2 (PLANO, seção 9): exemplos de Cypher para todo agente que consulta o grafo (o agente único, que o
+# verificador também usa, e o especialista do grafo do roteamento). Na rodada final o modelo devolvia o bairro de
+# partida em vez dos vizinhos, usava o id 123 do esquema, procurava o anfitrião no nome do anúncio, punha seta na
+# BORDERS e desistia no primeiro resultado vazio. Consultas e números conferidos nos bancos em 05/12. Nenhum exemplo
+# parte de um bairro ou anfitrião das perguntas da avaliação (alguns só aparecem nos resultados).
+EXEMPLOS_GRAFO = """
+
+Exemplos de consultas ao banco de grafo, com dados reais (não são as perguntas que você vai receber; adapte o padrão):
+
+1. "Quais bairros fazem divisa com a Mooca?"
+   consultar_grafo: MATCH (:Neighbourhood {name: 'Mooca'})-[:BORDERS]-(v:Neighbourhood) RETURN v.name AS bairro ORDER BY bairro
+   → 6 bairros: Agua Rasa, Belem, Bras, Cambuci, Ipiranga, Vila Prudente.
+   Dê nome ao nó do outro lado (v) e devolva ele, não o bairro de partida. BORDERS sempre sem seta: com seta, a \
+mesma consulta acha só 1 dos 6.
+
+2. "Quantos anúncios há em cada bairro vizinho da Mooca?"
+   consultar_grafo: MATCH (:Neighbourhood {name: 'Mooca'})-[:BORDERS]-(v:Neighbourhood)<-[:LOCATED_IN]-(l:Listing) \
+RETURN v.name AS bairro, count(DISTINCT l) AS anuncios ORDER BY anuncios DESC
+   → Bras 911, Ipiranga 346, Belem 326, Agua Rasa 227, Vila Prudente 98, Cambuci 73.
+
+3. "Em quais bairros a anfitriã Joana Yume tem mais anúncios?"
+   buscar_entidade(nome='Joana Yume', tipo='anfitriao') → host_id 115324743
+   consultar_grafo: MATCH (:Host {host_id: 115324743})-[:HOSTS]->(l:Listing)-[:LOCATED_IN]->(n:Neighbourhood) \
+RETURN n.name AS bairro, count(DISTINCT l) AS anuncios ORDER BY anuncios DESC LIMIT 5
+   → Moema 106, Pinheiros 80, Vila Mariana 69, Consolacao 35, Itaim Bibi 27.
+   O anfitrião é o nó Host, não uma parte do nome do anúncio. Nome de anfitrião não é único (há 17 anfitriões \
+chamados 'Joana'): ache o host_id com buscar_entidade e filtre por ele.
+
+4. "Quantos hóspedes diferentes avaliaram anúncios da Joana Yume?"
+   consultar_grafo: MATCH (:Host {host_id: 115324743})-[:HOSTS]->(:Listing)<-[:REVIEWED]-(g:Guest) \
+RETURN count(DISTINCT g) AS hospedes
+   → 4171. Use DISTINCT: o mesmo hóspede pode ter avaliado vários anúncios.
+
+5. Resultado vazio: MATCH (:Neighbourhood {name: 'Belém'})-[:BORDERS]-(v:Neighbourhood) RETURN v.name → 0 linhas.
+   Não conclua que o bairro não tem vizinhos: buscar_entidade(nome='Belém', tipo='bairro') devolve 'Belem' (sem \
+acento). Refaça a consulta com esse nome.
+
+Os ids que aparecem no esquema (como 123) são só ilustração: use apenas ids que vieram de uma ferramenta."""
+
+
 def prompt_sistema(servidor, bancos=("sql", "grafo"), regras=REGRAS):
     """As regras e os esquemas lidos dos resources do servidor (esquema://sql, esquema://grafo)."""
     return regras + "\n\n" + "\n\n".join(servidor.esquema(b) for b in bancos)
@@ -77,7 +117,7 @@ class AgenteUnico(Sistema):
 
     def __init__(self, servidor):
         super().__init__(servidor)
-        self.grafo = grafo_agente(servidor.ferramentas, prompt_sistema(servidor))
+        self.grafo = grafo_agente(servidor.ferramentas, prompt_sistema(servidor) + EXEMPLOS_GRAFO)
 
     async def executar(self, pergunta, config):
         out = await self.grafo.ainvoke({"messages": [HumanMessage(pergunta)]}, config)

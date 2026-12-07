@@ -65,43 +65,6 @@ Exemplos:
 SO_SQL = "\n\nVocê só tem o banco relacional (PostgreSQL). Responda com ele."
 SO_GRAFO = "\n\nVocê só tem o banco de grafo (Neo4j). Responda com ele."
 
-# Melhoria M2 (PLANO, seção 9): exemplos para o especialista do grafo, que na rodada final devolvia o bairro de
-# partida em vez dos vizinhos, usava o id 123 do esquema, procurava o anfitrião no nome do anúncio, punha seta na
-# BORDERS e desistia no primeiro resultado vazio. Consultas e números conferidos nos bancos em 05/12. Nenhum exemplo
-# parte de um bairro ou anfitrião das perguntas da avaliação (alguns só aparecem nos resultados).
-EXEMPLOS_GRAFO = """
-
-Exemplos com dados reais (não são as perguntas que você vai receber; adapte o padrão):
-
-1. "Quais bairros fazem divisa com a Mooca?"
-   consultar_grafo: MATCH (:Neighbourhood {name: 'Mooca'})-[:BORDERS]-(v:Neighbourhood) RETURN v.name AS bairro ORDER BY bairro
-   → 6 bairros: Agua Rasa, Belem, Bras, Cambuci, Ipiranga, Vila Prudente.
-   Dê nome ao nó do outro lado (v) e devolva ele, não o bairro de partida. BORDERS sempre sem seta: com seta, a \
-mesma consulta acha só 1 dos 6.
-
-2. "Quantos anúncios há em cada bairro vizinho da Mooca?"
-   consultar_grafo: MATCH (:Neighbourhood {name: 'Mooca'})-[:BORDERS]-(v:Neighbourhood)<-[:LOCATED_IN]-(l:Listing) \
-RETURN v.name AS bairro, count(DISTINCT l) AS anuncios ORDER BY anuncios DESC
-   → Bras 911, Ipiranga 346, Belem 326, Agua Rasa 227, Vila Prudente 98, Cambuci 73.
-
-3. "Em quais bairros a anfitriã Joana Yume tem mais anúncios?"
-   buscar_entidade(nome='Joana Yume', tipo='anfitriao') → host_id 115324743
-   consultar_grafo: MATCH (:Host {host_id: 115324743})-[:HOSTS]->(l:Listing)-[:LOCATED_IN]->(n:Neighbourhood) \
-RETURN n.name AS bairro, count(DISTINCT l) AS anuncios ORDER BY anuncios DESC LIMIT 5
-   → Moema 106, Pinheiros 80, Vila Mariana 69, Consolacao 35, Itaim Bibi 27.
-   O anfitrião é o nó Host, não uma parte do nome do anúncio. Nome de anfitrião não é único (há 17 anfitriões \
-chamados 'Joana'): ache o host_id com buscar_entidade e filtre por ele.
-
-4. "Quantos hóspedes diferentes avaliaram anúncios da Joana Yume?"
-   consultar_grafo: MATCH (:Host {host_id: 115324743})-[:HOSTS]->(:Listing)<-[:REVIEWED]-(g:Guest) \
-RETURN count(DISTINCT g) AS hospedes
-   → 4171. Use DISTINCT: o mesmo hóspede pode ter avaliado vários anúncios.
-
-5. Resultado vazio: MATCH (:Neighbourhood {name: 'Belém'})-[:BORDERS]-(v:Neighbourhood) RETURN v.name → 0 linhas.
-   Não conclua que o bairro não tem vizinhos: buscar_entidade(nome='Belém', tipo='bairro') devolve 'Belem' (sem \
-acento). Refaça a consulta com esse nome.
-
-Os ids que aparecem no esquema (como 123) são só ilustração: use apenas ids que vieram de uma ferramenta."""
 
 # A mensagem para o especialista do grafo quando a rota é "ambos": ele resolve só as relações.
 PARTE_GRAFO = """Pergunta: {pergunta}
@@ -141,7 +104,7 @@ class Roteamento(Sistema):
         self.sql = au.grafo_agente(servidor.so(*FERRAMENTAS["sql"]),
                                    au.prompt_sistema(servidor, bancos=("sql",)) + SO_SQL, nome="sql")
         self.grafo_esp = au.grafo_agente(servidor.so(*FERRAMENTAS["grafo"]),
-                                         au.prompt_sistema(servidor, bancos=("grafo",)) + SO_GRAFO + EXEMPLOS_GRAFO,
+                                         au.prompt_sistema(servidor, bancos=("grafo",)) + SO_GRAFO + au.EXEMPLOS_GRAFO,
                                          nome="grafo")
         self.grafo = self.montar()
 

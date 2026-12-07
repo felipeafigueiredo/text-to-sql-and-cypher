@@ -106,7 +106,7 @@ class Verificador(Sistema):
 
     def __init__(self, servidor):
         super().__init__(servidor)
-        self.agente = au.grafo_agente(servidor.ferramentas, au.prompt_sistema(servidor))
+        self.agente = au.grafo_agente(servidor.ferramentas, au.prompt_sistema(servidor) + au.EXEMPLOS_GRAFO)
         self.verificador = verificador_llm()
         self.sistema_verificador = au.prompt_sistema(servidor, regras=PROMPT_VERIFICADOR)
         self.grafo = self.montar()
