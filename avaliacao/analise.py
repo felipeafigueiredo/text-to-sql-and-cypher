@@ -83,6 +83,12 @@ def por_execucao(dados):
     # não podem aparecer), que é o que o juiz e o humano julgam
     falhas = df["checagem_falhas"].fillna("").astype(str)
     df["conteudo_ok"] = ~falhas.str.contains(r"faltou /|não devia ter /", regex=True)
+    # latência sem o tempo de carregar o modelo na memória: com dois modelos (8b e 14b) o Ollama troca um pelo outro
+    # e a carga cai em quem roda logo depois da troca, o que distorce a comparação entre sistemas
+    # (a rodada original não mediu a carga: lá a coluna fica vazia e a latência é o tempo total)
+    if "segundos_carga" not in df:
+        df["segundos_carga"] = float("nan")
+    df["latencia"] = df["segundos"] - df["segundos_carga"].fillna(0)
     if dados["juiz"] is not None:
         final = dados["juiz"][dados["juiz"]["qual"] == "final"][["execucao", "veredito", "justificativa"]]
         df = df.merge(final.rename(columns={"veredito": "veredito_juiz", "justificativa": "justificativa_juiz"}),
@@ -121,9 +127,10 @@ def tabela_comparativa(df):
         "checagem automática": g["checagem_ok"].mean(),
         "checagem só do conteúdo": g["conteudo_ok"].mean(),
         "trajetória": g["trajetoria_ok"].mean(),
-        "latência média (s)": g["segundos"].mean(),
-        "latência mediana (s)": g["segundos"].median(),
-        "latência p95 (s)": g["segundos"].quantile(0.95),
+        "latência média (s)": g["latencia"].mean(),
+        "latência mediana (s)": g["latencia"].median(),
+        "latência p95 (s)": g["latencia"].quantile(0.95),
+        "carga do modelo (média, s)": g["segundos_carga"].mean(),
         "tokens entrada (média)": g["tokens_entrada"].mean(),
         "tokens saída (média)": g["tokens_saida"].mean(),
         "tokens total (soma)": g["tokens_total"].sum(),
@@ -334,10 +341,10 @@ def grafico_acerto_custo(df, pasta=None):
     import matplotlib.pyplot as plt
     _estilo()
     g = df.groupby("sistema", observed=True).agg(acerto=("acerto_final", _taxa), tokens=("tokens_total", "mean"),
-                                                 latencia=("segundos", "median"))
+                                                 latencia=("latencia", "median"))
     fig, eixos = plt.subplots(1, 2, figsize=(10, 4), sharey=True)
     for ax, col, rotulo in [(eixos[0], "tokens", "tokens por pergunta (média, entrada + saída)"),
-                            (eixos[1], "latencia", "latência por pergunta (mediana, s)")]:
+                            (eixos[1], "latencia", "latência por pergunta (mediana, s, sem a carga do modelo)")]:
         for s, r in g.iterrows():
             ax.scatter(r[col], r["acerto"] * 100, s=110, color=COR_SISTEMA[s], edgecolor=SUPERFICIE, linewidth=2,
                        zorder=3, label=s)
@@ -421,7 +428,7 @@ def grafico_latencia(df, pasta=None):
     fig, ax = plt.subplots(figsize=(7, 3.4))
     rng = np.random.default_rng(0)
     for j, s in enumerate(SISTEMAS):
-        v = df.loc[df["sistema"] == s, "segundos"].dropna()
+        v = df.loc[df["sistema"] == s, "latencia"].dropna()
         if v.empty:
             continue
         ax.scatter(v, j + rng.uniform(-0.18, 0.18, len(v)), s=22, color=COR_SISTEMA[s], alpha=0.75,
@@ -433,9 +440,9 @@ def grafico_latencia(df, pasta=None):
                     va="center", fontsize=8.5, color=TEXTO_2)
     ax.set_yticks(range(3), SISTEMAS)
     ax.set_ylim(2.6, -0.6)
-    ax.set_xlabel("latência por pergunta (s)")
+    ax.set_xlabel("latência por pergunta (s, sem a carga do modelo)")
     ax.grid(axis="y", visible=False)
-    ax.set_xlim(0, df["segundos"].max() * 1.45)
+    ax.set_xlim(0, df["latencia"].max() * 1.45)
     ax.set_title("Latência por execução")
     fig.tight_layout()
     return _salvar(fig, pasta, "latencia.png")
