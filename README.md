@@ -133,9 +133,9 @@ O juiz só usa a biblioteca padrão do Python; quem precisa das bibliotecas do s
 
 `site/` é uma página estática (HTML, CSS e módulos JavaScript, sem etapa de build) publicada no GitHub Pages pelo workflow `.github/workflows/pages.yml`:
 
-- **Painel comparativo:** a matriz de 20 perguntas × 3 sistemas × 2 rodadas e o gráfico de acerto × custo, com filtros por banco e tipo de pergunta.
 - **Replay:** as três execuções de uma pergunta lado a lado, no mesmo relógio: a decisão do roteador, a consulta sendo escrita, o resultado, a devolução do verificador, a resposta e os vereditos do juiz e da revisão humana.
 - **Mapa ⇄ grafo:** os 96 distritos como polígonos (os números do PostgreSQL) ou como nós ligados pelas 235 relações `BORDERS` (o Neo4j); durante o replay, acende os distritos citados nas consultas e nos resultados.
+- **Painel comparativo:** a matriz de 20 perguntas × 3 sistemas × 2 rodadas e o gráfico de acerto × custo, com filtros por banco e tipo de pergunta.
 - **Seja o juiz:** o visitante julga uma resposta e compara com o juiz e com a revisão humana.
 - **Lente Gestalt:** anota na página onde cada princípio de Gestalt foi usado.
 - **Tema claro e escuro:** segue o sistema e pode ser trocado no botão do topo; a escolha fica guardada no navegador.
