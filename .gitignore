@@ -248,3 +248,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Arquivos baixados do Inside Airbnb para gerar os dados do site
+dados/bruto/
