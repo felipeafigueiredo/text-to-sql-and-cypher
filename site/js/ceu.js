@@ -22,9 +22,9 @@ export function montar(canvas, mapa) {
     canvas.width = L * dpr; canvas.height = A * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // telas largas: a cidade tem a altura do texto e entra por trás dele, como marca d'água; estreitas: fundo todo
-    const largo = L > 900, area = largo ? { x: L * 0.24, y: A * 0.03, w: L * 0.74, h: A * 0.94 } : { x: L * 0.05, y: A * 0.04, w: L * 0.9, h: A * 0.92 };
+    const largo = L > 900, area = largo ? { x: L * 0.24, y: A * 0.02, w: L * 0.76 - Math.max(16, Math.min(40, L * 0.04)), h: A * 0.97 } : { x: L * 0.05, y: A * 0.04, w: L * 0.9, h: A * 0.92 };
     const e = Math.min(area.w / (caixa.x1 - caixa.x0), area.h / (caixa.y1 - caixa.y0));
-    const ox = area.x + (area.w - (caixa.x1 - caixa.x0) * e) * (largo ? 0.45 : 0.5), oy = area.y + (area.h - (caixa.y1 - caixa.y0) * e) / 2;
+    const ox = area.x + (area.w - (caixa.x1 - caixa.x0) * e) * (largo ? 1 : 0.5), oy = area.y + (area.h - (caixa.y1 - caixa.y0) * e) / 2;
     for (const p of pts) { p.px = ox + (p.x - caixa.x0) * e; p.py = oy + (p.y - caixa.y0) * e; p.r = 1.6 + 4.4 * (p.peso / pesoMax); }
   }
   function lerCores() {
