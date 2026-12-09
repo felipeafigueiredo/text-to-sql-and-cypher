@@ -145,8 +145,9 @@ uma frase sobre a decisão.
 
 ### Publicação
 
-`.github/workflows/pages.yml` publica a pasta `site/` a cada push em `main` (e sob demanda). Ativar o Pages com a
-fonte "GitHub Actions" é feito uma vez pelo dono do repositório. Endereço esperado:
+O Pages publica a branch `main` inteira ("Deploy from a branch", pasta raiz), sem workflow: o `index.html` da raiz
+encaminha para `site/` e o `.nojekyll` desliga o Jekyll. O plano original era um workflow com a fonte "GitHub Actions";
+foi trocado porque o Pages do repositório foi ativado no modo de branch. Endereço:
 `https://felipeafigueiredo.github.io/text-to-sql-and-cypher/`. O README ganha o link.
 
 ### Testes

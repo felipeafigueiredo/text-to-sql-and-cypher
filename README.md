@@ -131,7 +131,7 @@ O juiz só usa a biblioteca padrão do Python; quem precisa das bibliotecas do s
 
 ## A página
 
-`site/` é uma página estática (HTML, CSS e módulos JavaScript, sem etapa de build) publicada no GitHub Pages pelo workflow `.github/workflows/pages.yml`:
+`site/` é uma página estática (HTML, CSS e módulos JavaScript, sem etapa de build) publicada no GitHub Pages. O Pages está no modo "Deploy from a branch" (branch `main`, pasta raiz): publica o repositório inteiro a cada push em `main`, o `index.html` da raiz encaminha para `site/` e o `.nojekyll` desliga o Jekyll, para os arquivos serem servidos como estão. A página tem:
 
 - **Replay:** as três execuções de uma pergunta lado a lado, no mesmo relógio: a decisão do roteador, a consulta sendo escrita, o resultado, a devolução do verificador, a resposta e os vereditos do juiz e da revisão humana.
 - **Mapa ⇄ grafo:** os 96 distritos como polígonos (os números do PostgreSQL) ou como nós ligados pelas 235 relações `BORDERS` (o Neo4j); durante o replay, acende os distritos citados nas consultas e nos resultados.
