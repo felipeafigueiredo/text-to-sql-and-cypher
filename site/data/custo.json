@@ -1,0 +1,37 @@
+{
+  "periodo": [
+    "2026-12-09T14:03:01.674Z",
+    "2026-12-09T14:43:21.494Z"
+  ],
+  "minutos_ativos": 37.7,
+  "sessoes": 1,
+  "pedidos_do_usuario": 6,
+  "chamadas_ao_modelo": 66,
+  "subagentes": 0,
+  "chamadas_de_ferramenta": 90,
+  "ferramentas": {
+    "Bash": 41,
+    "mcp__ccd_turn__update_plan": 13,
+    "Write": 12,
+    "mcp__Claude_Browser__browser_batch": 9,
+    "Skill": 5,
+    "AskUserQuestion": 4,
+    "mcp__ccd_turn__wrap_up": 4,
+    "mcp__Claude_Browser__preview_start": 2
+  },
+  "modelos": {
+    "claude-fable-5-2": {
+      "chamadas": 66,
+      "chamadas_subagente": 0,
+      "entrada": 146,
+      "saida": 147480,
+      "raciocinio": 20777,
+      "cache_leitura": 14926180,
+      "cache_1h": 466387,
+      "cache_5m": 0,
+      "custo_usd": 16.3478
+    }
+  },
+  "custo_usd": 16.3478,
+  "modelos_sem_preco": []
+}

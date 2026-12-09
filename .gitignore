@@ -197,7 +197,7 @@ venv.bak/
 .ropeproject
 
 # mkdocs/Zensical documentation
-/site
+# /site  (padrão do mkdocs; aqui site/ é a página publicada no GitHub Pages e precisa ir para o Git)
 
 # mypy
 .mypy_cache/
