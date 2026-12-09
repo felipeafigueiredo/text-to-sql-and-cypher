@@ -93,7 +93,9 @@ review(review_id, listing_id, guest_id, date)
 
 Os ids (listing_id, host_id, guest_id) são números inteiros grandes: escreva-os sem aspas.
 Chaves compartilhadas com o grafo: listing_id, host_id, guest_id e o nome do bairro.
-A vizinhança entre bairros NÃO está no SQL: está no grafo."""
+A vizinhança entre bairros NÃO está no SQL: está no grafo.
+Para os números de vários bairros de uma vez (por exemplo, os vizinhos de um bairro), use a ferramenta
+estatisticas_bairros(nomes): ela devolve cada bairro e o conjunto, já calculados."""
 
 ESQUEMA_GRAFO = """BANCO DE GRAFO (Neo4j) — ferramenta consultar_grafo. Cidade única: São Paulo.
 
@@ -114,7 +116,8 @@ Para contar vizinhos, conte o nó do outro lado:
   MATCH (l:Listing {listing_id: 123})<-[:REVIEWED]-(g:Guest) RETURN count(DISTINCT g)
 Para contar, use count() na própria consulta: as listas devolvidas são cortadas em 50 linhas.
 Chaves compartilhadas com o SQL: listing_id, host_id, guest_id e o nome do bairro. Para uma pergunta que precisa
-dos dois bancos, consulte o grafo, pegue os ids e use-os no SQL (ou o contrário)."""
+dos dois bancos, consulte o grafo, pegue os ids e use-os no SQL (ou o contrário).
+Para os vizinhos de UM bairro, use a ferramenta vizinhos_bairro(nome) em vez de escrever o Cypher."""
 
 mcp = FastMCP("airbnb-sao-paulo", instructions=(
     "Anúncios do Airbnb em São Paulo (Inside Airbnb, setembro de 2026) em dois bancos: PostgreSQL (preços, notas, "
@@ -446,6 +449,13 @@ def buscar_entidade(
     if tipo == "anfitriao":
         r["observacao"] = ("anuncios_no_airbnb_inteiro conta os anúncios do anfitrião em todas as cidades; "
                            "anuncios_em_sao_paulo conta só os deste banco.")
+        diferentes = [a for a in achados if a["anuncios_no_airbnb_inteiro"] != a["anuncios_em_sao_paulo"]]
+        if diferentes:
+            d = diferentes[0]
+            r["atencao"] = (f"Os dois contadores são diferentes: '{d['name']}' tem {d['anuncios_em_sao_paulo']} "
+                            f"anúncios em São Paulo e {d['anuncios_no_airbnb_inteiro']} no Airbnb inteiro. "
+                            "Se a pergunta for 'quantos anúncios tem' sem dizer onde, responda com os DOIS números "
+                            "e diga o que cada um conta.")
     return r
 
 
@@ -524,6 +534,98 @@ def comparar_anuncios(
         "observacao": "Em 'melhor', mais de um id quer dizer empate. Critérios ignoram anúncios sem o dado "
                       "(preço ou nota nulos).",
     }
+
+
+MAX_BAIRROS = 20
+
+
+def achar_bairro(nome):
+    """O nome exato do bairro no banco (sem acento), ou None com sugestões de nomes parecidos."""
+    termo = (nome or "").strip() if isinstance(nome, str) else ""
+    if len(termo) < 2:
+        return None, []
+    exato = sql_linhas("SELECT name FROM neighbourhood WHERE lower(unaccent(name)) = lower(unaccent(%s))", (termo,))
+    if exato:
+        return exato[0]["name"], []
+    parecidos = sql_linhas(
+        "SELECT name FROM neighbourhood WHERE unaccent(name) ILIKE unaccent(%(p)s) "
+        "OR similarity(unaccent(name), unaccent(%(t)s)) > 0.3 "
+        "ORDER BY similarity(unaccent(name), unaccent(%(t)s)) DESC LIMIT 5",
+        {"p": "%" + termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%", "t": termo})
+    return None, [x["name"] for x in parecidos]
+
+
+@mcp.tool
+def vizinhos_bairro(
+    nome: Annotated[str, Field(description="O nome do bairro (distrito), com ou sem acento. Ex.: 'Pinheiros', 'República'")],
+) -> dict:
+    """Os bairros que fazem divisa com um bairro (relação BORDERS do grafo), em ordem alfabética. Use para
+    'vizinhos de', 'faz divisa com', 'ao lado de'. Devolve os nomes exatos do banco, prontos para usar em
+    estatisticas_bairros ou em um filtro neighbourhood IN (...) no SQL. Para vizinhos dos vizinhos ou caminhos
+    mais longos, use consultar_grafo."""
+    try:
+        bairro, parecidos = achar_bairro(nome)
+    except psycopg.Error as e:
+        raise erro_sql(e)
+    if bairro is None:
+        raise ToolError(f"Nenhum bairro chamado '{nome}'. "
+                        + (f"Nomes parecidos: {', '.join(parecidos)}. " if parecidos else "")
+                        + "Confira o nome com buscar_entidade(tipo='bairro').")
+    try:
+        with grafo().session(default_access_mode=READ_ACCESS) as s:
+            vizinhos = [r["nome"] for r in s.run(Query(
+                "MATCH (:Neighbourhood {name: $n})-[:BORDERS]-(b:Neighbourhood) "
+                "RETURN DISTINCT b.name AS nome ORDER BY nome", timeout=TIMEOUT_S), n=bairro)]
+    except ServiceUnavailable as e:
+        raise ToolError(f"O Neo4j não está acessível ({e}). Isto é um problema do ambiente, não da consulta.")
+    except Neo4jError as e:
+        raise ToolError(f"Erro do Neo4j ({e.code or ''}): {(e.message or str(e)).strip().splitlines()[0]}")
+    return {"bairro": bairro, "vizinhos": vizinhos, "total": len(vizinhos),
+            "observacao": "A vizinhança não tem direção: se A é vizinho de B, B é vizinho de A. "
+                          "O bairro consultado não entra na própria lista."}
+
+
+@mcp.tool
+def estatisticas_bairros(
+    nomes: Annotated[list[str], Field(description=f"De 1 a {MAX_BAIRROS} nomes de bairros, com ou sem acento")],
+) -> dict:
+    """Números de um ou mais bairros, calculados aqui e não pelo modelo: anúncios, preço médio e mediano por noite,
+    nota média e tipo de acomodação mais comum de cada bairro, e os mesmos números para o conjunto todo.
+    Use depois de vizinhos_bairro em perguntas como 'o preço médio nos vizinhos de X'. O conjunto é calculado
+    sobre todos os anúncios dos bairros juntos (não é a média das médias de cada bairro)."""
+    pedidos = list(dict.fromkeys(n.strip() for n in (nomes or []) if isinstance(n, str) and n.strip()))
+    if not 1 <= len(pedidos) <= MAX_BAIRROS:
+        raise ToolError(f"Envie de 1 a {MAX_BAIRROS} nomes de bairros; recebi {len(pedidos)}.")
+    medidas = ("count(*) AS anuncios, count(price) AS anuncios_com_preco, round(avg(price)::numeric, 2) AS preco_medio, "
+               "round((percentile_cont(0.5) WITHIN GROUP (ORDER BY price))::numeric, 2) AS preco_mediano, "
+               "round(avg(review_scores_rating)::numeric, 2) AS nota_media, "
+               "mode() WITHIN GROUP (ORDER BY room_type) AS tipo_mais_comum")
+    try:
+        achados, ausentes = [], {}
+        for n in pedidos:
+            bairro, parecidos = achar_bairro(n)
+            if bairro is None:
+                ausentes[n] = parecidos
+            elif bairro not in achados:
+                achados.append(bairro)
+        if not achados:
+            raise ToolError("Nenhum dos nomes é um bairro do banco. Nomes parecidos: "
+                            + "; ".join(f"'{n}': {', '.join(p) or 'nenhum'}" for n, p in ausentes.items())
+                            + ". Confira com buscar_entidade(tipo='bairro').")
+        por_bairro = sql_linhas(f"SELECT neighbourhood AS bairro, {medidas} FROM listing "
+                                "WHERE neighbourhood = ANY(%s) GROUP BY neighbourhood ORDER BY neighbourhood", (achados,))
+        conjunto = sql_linhas(f"SELECT {medidas} FROM listing WHERE neighbourhood = ANY(%s)", (achados,))[0]
+    except psycopg.Error as e:
+        raise erro_sql(e)
+    r = {"bairros": jsonavel(por_bairro), "conjunto": jsonavel(conjunto),
+         "observacao": "preco_medio e preco_mediano ignoram anúncios sem preço; nota_media ignora anúncios sem nota. "
+                       "'conjunto' é calculado sobre todos os anúncios dos bairros juntos, e por isso difere da "
+                       "média dos valores de cada bairro."}
+    if ausentes:
+        r["nao_encontrados"] = ausentes
+        r["aviso"] = ("Alguns nomes não são bairros do banco e ficaram de fora: "
+                      + ", ".join(ausentes) + ". Veja os nomes parecidos em 'nao_encontrados'.")
+    return r
 
 
 # ─── RESOURCES ───
