@@ -6,6 +6,8 @@ Trabalho 2 de DCA0305 (Projeto de sistemas baseados em aprendizado de máquina),
 
 **Vídeo de apresentação:** [assistir no Google Drive](https://drive.google.com/file/d/15RMjpeWej1ygwAZticZ-Sr_bHW5juaod/view?usp=drive_link)
 
+**Página interativa:** [felipeafigueiredo.github.io/text-to-sql-and-cypher](https://felipeafigueiredo.github.io/text-to-sql-and-cypher/) — o replay das 120 execuções, passo a passo, com o mapa dos distritos que vira grafo (ver [A página](#a-página))
+
 **Slides:** [slides/apresentacao.html](slides/apresentacao.html) (abrir no navegador; setas ou espaço navegam, `N` mostra as notas de fala, `F` tela cheia)
 
 ## Resultado em resumo
@@ -79,10 +81,14 @@ O repositório não contém os dados: contém o script que gera o recorte a part
 | tool | `buscar_entidade` | acha anúncio, anfitrião, hóspede, bairro ou comodidade pelo nome (sem diferenciar acentos); sinaliza homônimos e inexistentes; para anfitriões, mostra os anúncios em São Paulo e no Airbnb inteiro |
 | tool | `detalhes_anuncio` | todos os dados de um anúncio |
 | tool | `comparar_anuncios` | compara de 2 a 5 anúncios e calcula o vencedor de cada critério (ferramenta de cálculo) |
+| tool | `vizinhos_bairro` | os bairros que fazem divisa com um bairro, com ou sem acento no nome (nova; ainda não medida) |
+| tool | `estatisticas_bairros` | anúncios, preço médio e mediano e nota média de até 20 bairros e do conjunto deles (ferramenta de cálculo; nova; ainda não medida) |
 | resource | `esquema://sql`, `esquema://grafo` | esquemas e cuidados de cada banco |
 | prompt | `analisar_bairro` | pede a análise de um bairro e a comparação com os vizinhos |
 
 Chamadas incorretas devolvem erro de execução (`isError`) com uma dica do que corrigir; reenviar sem mudança a consulta que acabou de falhar é recusado, com o pedido de reescrevê-la. A escrita é bloqueada na ferramenta e no próprio banco. A validação sem LLM (`servidor/validar.py`, 57 de 57 casos) está em [resultados/validacao_servidor.md](resultados/validacao_servidor.md).
+
+As duas ferramentas novas e o aviso dos dois contadores no `buscar_entidade` (campo `atencao`, para anfitriões) atacam os erros que sobraram nas duas rodadas: a vizinhança entre bairros no Cypher, as perguntas híbridas e a P18. Elas entraram depois das rodadas publicadas: os resultados deste README foram medidos com as 5 ferramentas originais, e o efeito das novas ainda precisa de uma rodada no Colab. Os casos delas já estão no `servidor/validar.py`; o relatório em `resultados/validacao_servidor.md` é o da versão anterior, até a validação ser rodada de novo.
 
 ## Os três sistemas
 
@@ -123,6 +129,32 @@ O juiz só usa a biblioteca padrão do Python; quem precisa das bibliotecas do s
 
 **6. A análise.** Com os arquivos em `resultados/` (os desta rodada já estão no repositório), abra [notebooks/04_analise.ipynb](notebooks/04_analise.ipynb) (runtime padrão, só CPU, ou localmente) e rode tudo. Ele monta a tabela comparativa, os gráficos (gravados em `resultados/graficos/`), os erros por pergunta, o roteamento, o verificador e a concordância entre juiz, revisão humana e checagem automática. A revisão humana é feita no `resultados/revisao_manual.csv`, que o próprio notebook cria: preencha a coluna `veredito_humano` e rode de novo.
 
+## A página
+
+`site/` é uma página estática (HTML, CSS e módulos JavaScript, sem etapa de build) publicada no GitHub Pages pelo workflow `.github/workflows/pages.yml`:
+
+- **Painel comparativo:** a matriz de 20 perguntas × 3 sistemas × 2 rodadas e o gráfico de acerto × custo, com filtros por banco e tipo de pergunta.
+- **Replay:** as três execuções de uma pergunta lado a lado, no mesmo relógio: a decisão do roteador, a consulta sendo escrita, o resultado, a devolução do verificador, a resposta e os vereditos do juiz e da revisão humana.
+- **Mapa ⇄ grafo:** os 96 distritos como polígonos (os números do PostgreSQL) ou como nós ligados pelas 235 relações `BORDERS` (o Neo4j); durante o replay, acende os distritos citados nas consultas e nos resultados.
+- **Seja o juiz:** o visitante julga uma resposta e compara com o juiz e com a revisão humana.
+- **Lente Gestalt:** anota na página onde cada princípio de Gestalt foi usado.
+
+A linha do tempo do replay é uma reconstrução: o registro de cada execução guarda a duração de cada chamada ao modelo e de cada consulta, mas não o instante. A ordem segue o loop do agente e as durações são as medidas.
+
+Para ver localmente:
+
+```bash
+python -m http.server 4173 --directory site
+```
+
+Os dados da página ficam em `site/data/` e são gerados por `dados/site.py` a partir de `resultados/` e de dois arquivos do Inside Airbnb (`listings.csv.gz` e `neighbourhoods.geojson`, em `dados/bruto/`, fora do Git). Só agregados por distrito são publicados. Para regenerar depois de uma nova rodada:
+
+```bash
+python dados/site.py
+```
+
+Testes: `python -m pytest testes -q` (gerador) e `node --test site/testes/*.test.js` (lógica da página).
+
 ## Avaliação
 
 `avaliacao/perguntas.py` tem as 20 perguntas, cada uma com categoria, banco, ferramenta esperada e a consulta de referência que calcula o gabarito direto nos bancos:
@@ -159,3 +191,6 @@ python avaliacao/gabarito.py
 | `notebooks/` | notebooks para rodar no Colab |
 | `resultados/` | validação do servidor, execuções, juiz, revisão manual, tabela comparativa e gráficos |
 | `slides/` | slides da apresentação (HTML autocontido) |
+| `site/` | a página interativa publicada no GitHub Pages |
+| `testes/` | testes do gerador dos dados da página |
+| `ferramentas/` | rastreio do custo de desenvolvimento com o Claude Code |

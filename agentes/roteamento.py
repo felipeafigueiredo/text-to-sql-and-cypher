@@ -27,8 +27,8 @@ from agentes import agente_unico as au
 from agentes.comum import Sistema, chamar, medicao, modelo, resposta_final
 
 FERRAMENTAS = {
-    "sql": ("consultar_sql", "buscar_entidade", "detalhes_anuncio", "comparar_anuncios"),
-    "grafo": ("consultar_grafo", "buscar_entidade"),
+    "sql": ("consultar_sql", "buscar_entidade", "detalhes_anuncio", "comparar_anuncios", "estatisticas_bairros"),
+    "grafo": ("consultar_grafo", "buscar_entidade", "vizinhos_bairro"),
 }
 
 RECUSA = ("Não posso responder: os dados são só dos anúncios do Airbnb em São Paulo (anúncios, preços, notas, "

@@ -186,6 +186,37 @@ async def validar():
                  {"listing_ids": ids + [1]},
                  lambda d: (d["ausentes"] == [1], f"ausentes={d['ausentes']}"))
 
+        await ok("buscar_entidade", "anfitrião com contadores diferentes traz o aviso dos dois números", "buscar_entidade",
+                 {"nome": "Seazone", "tipo": "anfitriao"},
+                 lambda d: ("3435" in d.get("atencao", "") and "209" in d.get("atencao", ""), d.get("atencao", "sem aviso")))
+        pinheiros = ["Alto De Pinheiros", "Butanta", "Itaim Bibi", "Jardim Paulista", "Morumbi", "Perdizes"]
+        await ok("vizinhos_bairro", "vizinhos de Pinheiros (os 6 do gabarito da P09)", "vizinhos_bairro", {"nome": "Pinheiros"},
+                 lambda d: (d["bairro"] == "Pinheiros" and d["vizinhos"] == pinheiros and d["total"] == 6, str(d["vizinhos"])))
+        await ok("vizinhos_bairro", "nome com acento e minúsculas acha o bairro sem acento", "vizinhos_bairro",
+                 {"nome": "república"},
+                 lambda d: (d["bairro"] == "Republica" and d["total"] >= 1 and "Republica" not in d["vizinhos"], str(d)))
+        conta = json_ou_nada((await chamar("consultar_grafo", {"consulta":
+                "MATCH (:Neighbourhood {name: 'Moema'})-[:BORDERS]-(b) RETURN count(DISTINCT b) AS n"}))[1])["linhas"][0]["n"]
+        await ok("vizinhos_bairro", "mesmo total do Cypher sem direção", "vizinhos_bairro", {"nome": "Moema"},
+                 lambda d: (d["total"] == conta, f"{d['total']} vizinhos (Cypher: {conta})"))
+        media = json_ou_nada((await chamar("consultar_sql", {"consulta":
+                "SELECT round(avg(price)::numeric, 2), count(*) FROM listing WHERE neighbourhood IN ('Moema', 'Vila Mariana')"}))[1])["linhas"][0]
+        await ok("estatisticas_bairros", "dois bairros: cada um e o conjunto, igual ao SQL", "estatisticas_bairros",
+                 {"nomes": ["Moema", "Vila Mariana"]},
+                 lambda d: ([b["bairro"] for b in d["bairros"]] == ["Moema", "Vila Mariana"]
+                            and d["conjunto"]["preco_medio"] == media[0] and d["conjunto"]["anuncios"] == media[1]
+                            and d["conjunto"]["anuncios"] == sum(b["anuncios"] for b in d["bairros"]),
+                            f"conjunto: {d['conjunto']}"))
+        await ok("estatisticas_bairros", "o conjunto não é a média das médias (a armadilha da P15)", "estatisticas_bairros",
+                 {"nomes": pinheiros},
+                 lambda d: (len(d["bairros"]) == 6 and abs(d["conjunto"]["preco_medio"]
+                            - sum(b["preco_medio"] for b in d["bairros"]) / 6) > 1,
+                            f"conjunto R$ {d['conjunto']['preco_medio']} em {d['conjunto']['anuncios_com_preco']} anúncios com preço"))
+        await ok("estatisticas_bairros", "nome com acento, repetido e um inexistente", "estatisticas_bairros",
+                 {"nomes": ["Brás", "Bras", "Bairro Imaginário"]},
+                 lambda d: ([b["bairro"] for b in d["bairros"]] == ["Bras"] and "Bairro Imaginário" in d["nao_encontrados"]
+                            and "aviso" in d, d.get("aviso", "sem aviso")))
+
         # ── 3 · chamadas incorretas: erro claro, o loop continua ──
         print("\n── chamadas incorretas ──")
         await falha("erro", "SQL: comando de escrita", "consultar_sql", {"consulta": "DELETE FROM review"}, ["SELECT"])
@@ -216,6 +247,16 @@ async def validar():
         await falha("erro", "detalhes: id inexistente", "detalhes_anuncio", {"listing_id": 1}, ["nenhum anúncio"])
         await falha("erro", "comparar: só um id", "comparar_anuncios", {"listing_ids": [noren]}, ["de 2 a 5"])
         await falha("erro", "comparar: nenhum id existe", "comparar_anuncios", {"listing_ids": [1, 2]}, ["inexistentes"])
+
+        await falha("erro", "vizinhos: bairro inexistente sugere nomes parecidos", "vizinhos_bairro", {"nome": "Pinheiro"},
+                    ["nenhum bairro", "Pinheiros"])
+        await falha("erro", "vizinhos: nome de anfitrião no lugar do bairro", "vizinhos_bairro", {"nome": "Seazone"},
+                    ["nenhum bairro", "buscar_entidade"])
+        await falha("erro", "estatísticas: lista vazia", "estatisticas_bairros", {"nomes": []}, ["de 1 a 20"])
+        await falha("erro", "estatísticas: mais de 20 bairros", "estatisticas_bairros",
+                    {"nomes": [f"Bairro {i}" for i in range(21)]}, ["de 1 a 20", "21"])
+        await falha("erro", "estatísticas: nenhum nome é bairro", "estatisticas_bairros", {"nomes": ["Seazone", "Copan"]},
+                    ["nenhum dos nomes", "buscar_entidade"])
 
     return casos, ferramentas, resources, prompts
 
