@@ -138,6 +138,8 @@ O juiz só usa a biblioteca padrão do Python; quem precisa das bibliotecas do s
 - **Mapa ⇄ grafo:** os 96 distritos como polígonos (os números do PostgreSQL) ou como nós ligados pelas 235 relações `BORDERS` (o Neo4j); durante o replay, acende os distritos citados nas consultas e nos resultados.
 - **Seja o juiz:** o visitante julga uma resposta e compara com o juiz e com a revisão humana.
 - **Lente Gestalt:** anota na página onde cada princípio de Gestalt foi usado.
+- **Tema claro e escuro:** segue o sistema e pode ser trocado no botão do topo; a escolha fica guardada no navegador.
+- **Abertura:** o fundo é o grafo real dos distritos (nós pelos centroides, arestas pelas vizinhanças), e a fita digita consultas tiradas das execuções.
 
 A linha do tempo do replay é uma reconstrução: o registro de cada execução guarda a duração de cada chamada ao modelo e de cada consulta, mas não o instante. A ordem segue o loop do agente e as durações são as medidas.
 
@@ -153,7 +155,7 @@ Os dados da página ficam em `site/data/` e são gerados por `dados/site.py` a p
 python dados/site.py
 ```
 
-Testes: `python -m pytest testes -q` (gerador) e `node --test site/testes/*.test.js` (lógica da página).
+Testes: `python -m pytest testes -q` (gerador) e `node --test site/testes/*.test.js` (lógica da página e realce de sintaxe).
 
 ### Custo de desenvolvimento da página
 
