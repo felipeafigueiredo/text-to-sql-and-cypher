@@ -155,6 +155,10 @@ python dados/site.py
 
 Testes: `python -m pytest testes -q` (gerador) e `node --test site/testes/*.test.js` (lógica da página).
 
+### Custo de desenvolvimento da página
+
+A página, as ferramentas novas e os testes foram desenvolvidos com o Claude Code (modelo `claude-fable-5-2`), numa sessão só, sem subagentes. `ferramentas/custo_desenvolvimento.py` lê os registros da sessão e estima quanto o mesmo uso custaria pela API, a preço de tabela (09/12/2026): o resumo fica em [site/data/custo.json](site/data/custo.json) e aparece no rodapé da página. No fechamento desta entrega eram cerca de 55 chamadas ao modelo, 70 chamadas de ferramenta, 12 milhões de tokens (quase tudo leitura de cache) e **US$ 12**. O uso real foi pela assinatura; o valor é uma estimativa.
+
 ## Avaliação
 
 `avaliacao/perguntas.py` tem as 20 perguntas, cada uma com categoria, banco, ferramenta esperada e a consulta de referência que calcula o gabarito direto nos bancos:
