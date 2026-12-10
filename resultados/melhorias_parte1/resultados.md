@@ -8,6 +8,36 @@ Rodada de 07/12 no Colab (T4, commit `b45f5a5`), 20 perguntas × 3 sistemas, com
 - **M2 · few-shot de Cypher:** cinco exemplos de consultas certas no prompt.
 - **M3 · verificador com o qwen3:14b.**
 
+## Acerto: base × parte 1
+
+As 20 perguntas por banco:
+
+| Banco | Perguntas | Quais |
+|---|---|---|
+| SQL | 10 | P01–P08, P18, P19 |
+| Cypher | 6 | P09–P14 |
+| Ambos | 3 | P15, P16, P17 |
+| Nenhum | 1 | P20 |
+
+Nos grupos pequenos, cada pergunta pesa muito: vale 33 pontos em "Ambos" e 100 em "Nenhum".
+
+Acerto geral (revisão humana):
+
+| Sistema | Base | Parte 1 | Diferença |
+|---|---|---|---|
+| Agente único | 55% | 60% | +5 pp (+1 pergunta) |
+| Roteamento | 40% | **60%** | **+20 pp** (+4 perguntas) |
+| Verificador | 70% | **75%** | +5 pp (+1 pergunta) |
+
+Acerto por banco (base → parte 1):
+
+| Banco | Agente único | Roteamento | Verificador |
+|---|---|---|---|
+| **Cypher** (P09–P14) | 33% → **67%** | 17% → **67%** | 50% → **67%** |
+| SQL | 70% → 70% | 60% → 60% | 80% → 80% |
+| Ambos os bancos | 33% → 0% | 0% → 33% | 67% → 67% |
+| Nenhum | 100% → 100% | 100% → 100% | 100% → 100% |
+
 ## Como foi decidido o que está comprovado
 
 As duas rodadas usam as mesmas 20 perguntas, então a comparação é pareada: para cada pergunta e sistema, vale olhar
